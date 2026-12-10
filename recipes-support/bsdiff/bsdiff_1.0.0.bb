@@ -84,3 +84,6 @@ FILES:${PN}-staticdev += "${libdir}/libdivsufsort.a ${libdir}/libdivsufsort64.a"
 
 # Allow building as native package for use during builds
 BBCLASSEXTEND = "native nativesdk"
+# The bundled 3rdparty/libdivsufsort says cmake_minimum_required(VERSION 2.4),
+# which CMake 4 refuses. The build itself works with the 3.5 policies.
+EXTRA_OECMAKE += "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
