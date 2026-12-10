@@ -8,6 +8,8 @@ Subject: [PATCH] Fix namespace conflicts: rename algorithm enum to
 - Update all type references, member variables, and function signatures
 - Update array definitions and enum value references throughout codebase
 - Ensures compatibility with cross-compilation environments that include STL headers
+
+Upstream-Status: Pending
 ---
  .../diffs/api/aduapi_type_conversion.cpp      |  6 ++---
  src/native/diffs/api/aduapi_type_conversion.h |  2 +-

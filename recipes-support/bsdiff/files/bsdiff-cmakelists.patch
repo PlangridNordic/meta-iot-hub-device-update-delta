@@ -5,6 +5,7 @@ Subject: [PATCH] Modify CMakeLists.txt to: - build shared bsdiff library -
  install bsdiff and bspatch app in the image - install divsufsort divsufsort64
  in the image
 
+Upstream-Status: Pending
 ---
  CMakeLists.txt | 23 +++++++++++++++++++++++
  1 file changed, 23 insertions(+)

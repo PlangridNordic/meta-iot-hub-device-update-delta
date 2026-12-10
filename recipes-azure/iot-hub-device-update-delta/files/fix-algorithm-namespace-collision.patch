@@ -7,6 +7,8 @@ This patch renames the enum to "hash_algorithm" throughout the codebase to resol
 
 Signed-off-by: Yocto Build System <build@yoctoproject.org>
 
+Upstream-Status: Pending
+
 --- a/src/native/hashing/algorithm.h
 +++ b/src/native/hashing/algorithm.h
 @@ -20,7 +20,7 @@

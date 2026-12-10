@@ -7,6 +7,8 @@ Subject: [PATCH] Fix namespace conflicts: rename algorithm enum to
 - Rename enum class algorithm to hash_algorithm to avoid conflicts with STL <algorithm> header
 - Update all references throughout the codebase to use the new type name
 - Prevents namespace collisions in cross-compilation environments
+
+Upstream-Status: Pending
 ---
  ...nflicts-rename-algorithm-enum-to-adu.patch | 864 ++++++++++++++++++
  .../diffs/api/aduapi_type_conversion.cpp      |   6 +-

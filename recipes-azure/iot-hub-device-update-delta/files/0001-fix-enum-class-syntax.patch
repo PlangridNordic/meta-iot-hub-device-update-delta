@@ -1,3 +1,7 @@
+Fix the adu_algorithm enum declaration
+
+Upstream-Status: Pending
+
 --- a/src/native/hashing/algorithm.h
 +++ b/src/native/hashing/algorithm.h
 @@ -20,7 +20,7 @@
