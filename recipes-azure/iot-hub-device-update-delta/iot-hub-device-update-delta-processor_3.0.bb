@@ -13,6 +13,10 @@ BUILD_TESTING ?= "0"
 # Conditional SRC_URI based on USE_LOCAL_SOURCES - use a known commit
 # Note: Patch not included in SRC_URI - applied manually in do_patch:prepend()
 SRC_URI = "${ADU_DELTA_SRC_URI};protocol=https;branch=${ADU_DELTA_GIT_BRANCH}"
+# e2fsprogs 1.47's ext2fs.h defines a clamp() macro that breaks <algorithm>
+# in the dumpextfs tool (the native recipe requires this one, so it gets it
+# too).
+SRC_URI += "file://0001-dumpextfs-Undefine-the-clamp-macro-from-ext2fs.h.patch"
 
 # Use the scarthgap branch commit (with fixes for algorithm rename and pkgconfig)
 SRCREV = "${AUTOREV}"
