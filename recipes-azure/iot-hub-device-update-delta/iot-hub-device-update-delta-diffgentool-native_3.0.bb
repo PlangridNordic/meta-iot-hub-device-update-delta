@@ -18,6 +18,15 @@ B = "${WORKDIR}/build"
 # Runtime dependencies - none for native recipe
 RDEPENDS:${PN} = ""
 
+# The diffgentool wrapper runs bsdiff, dumpextfs and zstd_compress_file and
+# loads libadudiffapi.so (with jsoncpp) from the native sysroot. As DEPENDS
+# they are in the sysroot of every recipe that uses the tool.
+DEPENDS = "iot-hub-device-update-delta-processor-native bsdiff-native jsoncpp-native"
+
+# No usage data to Microsoft from the dotnet CLI.
+export DOTNET_CLI_TELEMETRY_OPTOUT = "1"
+export DOTNET_NOLOGO = "1"
+
 # Configure NuGet package source
 # Priority: NUGET_CONFIG_PATH (file) > NUGET_SOURCE (variable) > nuget.org (default)
 python do_patch:append() {
@@ -163,22 +172,12 @@ do_compile() {
 # Install the DiffGenTool binary and create a wrapper script
 do_install() {
     install -d ${D}${bindir}
-    install -d ${D}${libdir}
 
     # Install the actual DiffGenTool binary with a different name
     install -m 0755 ${B}/diffgentool-output/DiffGenTool ${D}${bindir}/diffgentool.bin
 
-    # Install/symlink required libraries to ${D}${libdir} so they're in LD_LIBRARY_PATH
-    # This allows diffgentool.bin --help to work, which is needed to detect the .NET extraction directory
-
-    # Find and install jsoncpp library
-    JSONCPP_LIB=$(find ${RECIPE_SYSROOT_NATIVE} -name "libjsoncpp.so.25" 2>/dev/null | head -1)
-    if [ -n "$JSONCPP_LIB" ]; then
-        install -m 0755 "$JSONCPP_LIB" ${D}${libdir}/
-        bbnote "Installed libjsoncpp.so.25 to ${D}${libdir}"
-    else
-        bbwarn "Could not find libjsoncpp.so.25 in sysroot"
-    fi
+    # libjsoncpp is not copied here: jsoncpp-native (DEPENDS) puts it in the
+    # same sysroot, and a second copy would clash with it.
 
     # Find jsoncpp and processor library directories for wrapper script
     JSONCPP_LIBDIR=$(find ${RECIPE_SYSROOT_NATIVE} -type d -path "*/jsoncpp-native/usr/lib" 2>/dev/null | head -1)
