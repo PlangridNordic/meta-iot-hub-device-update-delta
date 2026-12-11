@@ -1,0 +1,129 @@
+Subject: [PATCH] recompress: Find images in every software set
+
+recompress swu only recompresses the images under a software set named
+"stable" (software.<board>.stable.<copy>.images). A .swu whose software
+set has another name, e.g. "app" selected with "swupdate -e app,copy1",
+is written back unchanged, so its image keeps its original compression
+and DiffGen cannot recreate it. Look at every software set in each
+board group, and skip groups without an images list instead of ending
+the search at the first one.
+
+Upstream-Status: Pending
+---
+diff --git a/src/native/tools/recompress/swupdate_helpers.cpp b/src/native/tools/recompress/swupdate_helpers.cpp
+--- a/src/native/tools/recompress/swupdate_helpers.cpp
++++ b/src/native/tools/recompress/swupdate_helpers.cpp
+@@ -37,68 +37,68 @@
+ 			continue;
+ 		}
+ 
+-		if (!software_child_group.exists("stable"))
+-		{
+-			continue;
+-		}
+-
+-		const auto &stable_group = software_child_group.lookup("stable");
+-
+ 		std::string settingName = software_child_group.getName();
+-		printf("Found 'stable' group in %s group.\n", settingName.c_str());
+-
+-		if (stable_group.getType() != libconfig::Setting::TypeGroup)
+-		{
+-			printf("stable getting is not a group.\n");
+-			throw std::exception();
+-		}
+ 
+-		for (const auto &stable_child_group : stable_group)
++		// Every software set in the group (selected with swupdate -e), e.g.
++		// "stable" or "app", not only "stable".
++		for (const auto &stable_group : software_child_group)
+ 		{
+-			if (!stable_child_group.exists("images"))
++			if (stable_group.getType() != libconfig::Setting::TypeGroup)
+ 			{
+-				break;
++				continue;
+ 			}
+ 
+-			auto &images_list = stable_child_group.lookup("images");
+-			if (images_list.getType() != libconfig::Setting::TypeList)
+-			{
+-				printf("Found an images setting that wasn't a list on line: %u\n", images_list.getSourceLine());
+-				throw std::exception();
+-			}
++			std::string stable_group_name = stable_group.getName();
++			printf("Found '%s' group in %s group.\n", stable_group_name.c_str(), settingName.c_str());
+ 
+-			std::string stable_child_group_name = stable_child_group.getName();
+-			printf("Found an images list in %s.\n", stable_child_group_name.c_str());
+-
+-			for (const auto &image_entry : images_list)
++			for (const auto &stable_child_group : stable_group)
+ 			{
+-				bool compressed{false};
+-				std::string value;
+-				if (!image_entry.lookupValue("compressed", value))
++				if (stable_child_group.getType() != libconfig::Setting::TypeGroup ||
++				    !stable_child_group.exists("images"))
+ 				{
+-					printf("Found an entry with no compressed entry... skipping.\n");
++					continue;
+ 				}
+ 
+-				if (value.compare("zlib") == 0 || value.compare("gz") == 0 || value.compare("true") == 0)
++				auto &images_list = stable_child_group.lookup("images");
++				if (images_list.getType() != libconfig::Setting::TypeList)
+ 				{
+-					compressed = true;
++					printf("Found an images setting that wasn't a list on line: %u\n", images_list.getSourceLine());
++					throw std::exception();
+ 				}
+ 
+-				if (!compressed)
+-				{
+-					printf("Found an entry that wasn't compressed... skipping.\n");
+-				}
++				std::string stable_child_group_name = stable_child_group.getName();
++				printf("Found an images list in %s.\n", stable_child_group_name.c_str());
+ 
+-				std::string filename_value;
+-				if (!image_entry.lookupValue("filename", filename_value))
++				for (const auto &image_entry : images_list)
+ 				{
+-					printf("Couldn't find value for filename on entry on line: %u\n", images_list.getSourceLine());
+-					throw std::exception();
++					bool compressed{false};
++					std::string value;
++					if (!image_entry.lookupValue("compressed", value))
++					{
++						printf("Found an entry with no compressed entry... skipping.\n");
++					}
++
++					if (value.compare("zlib") == 0 || value.compare("gz") == 0 || value.compare("true") == 0)
++					{
++						compressed = true;
++					}
++
++					if (!compressed)
++					{
++						printf("Found an entry that wasn't compressed... skipping.\n");
++					}
++
++					std::string filename_value;
++					if (!image_entry.lookupValue("filename", filename_value))
++					{
++						printf("Couldn't find value for filename on entry on line: %u\n", images_list.getSourceLine());
++						throw std::exception();
++					}
++
++					auto path      = images_list.getPath();
++					auto entryPath = image_entry.getPath();
++					entries.push_back(image_entry_details{entryPath, filename_value});
+ 				}
+-
+-				auto path      = images_list.getPath();
+-				auto entryPath = image_entry.getPath();
+-				entries.push_back(image_entry_details{entryPath, filename_value});
+ 			}
+ 		}
+ 	}

@@ -16,7 +16,9 @@ SRC_URI = "${ADU_DELTA_SRC_URI};protocol=https;branch=${ADU_DELTA_GIT_BRANCH}"
 # e2fsprogs 1.47's ext2fs.h defines a clamp() macro that breaks <algorithm>
 # in the dumpextfs tool (the native recipe requires this one, so it gets it
 # too).
-SRC_URI += "file://0001-dumpextfs-Undefine-the-clamp-macro-from-ext2fs.h.patch"
+SRC_URI += "file://0001-dumpextfs-Undefine-the-clamp-macro-from-ext2fs.h.patch \
+            file://0002-recompress-Find-images-in-every-software-set.patch \
+"
 
 # Use the scarthgap branch commit (with fixes for algorithm rename and pkgconfig)
 SRCREV = "${AUTOREV}"
