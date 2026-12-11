@@ -13,6 +13,8 @@ SRCREV = "${AUTOREV}"
 # AUTOREV needs a "+" in PV (the git revision is appended after it).
 PV .= "+git"
 
+SRC_URI += "file://0001-DiffGen-Use-multi-piece-source-items-as-delta-basis.patch"
+
 B = "${WORKDIR}/build"
 
 # Runtime dependencies - none for native recipe

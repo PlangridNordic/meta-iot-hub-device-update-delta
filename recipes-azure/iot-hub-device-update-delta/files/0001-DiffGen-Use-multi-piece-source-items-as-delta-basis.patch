@@ -1,0 +1,97 @@
+Subject: [PATCH] DiffGen: Use multi-piece source items as delta basis
+
+Diff.SelectRecipes() produces an item from the source only through a
+forward or a reverse recipe. A file stored in several pieces in the
+source ext4 image has neither: it is described only by a chain of its
+pieces. Such files are common, as mkfs.ext4 -d leaves blocks of zeros
+as holes (most shared libraries and executables). The delta for a
+target file is still made with such a file as basis, and the basis then
+ends up as a needed item, which CreateRemainder() tries to extract from
+the target, where it does not exist:
+
+  Couldn't extract remainder items from: <target>.swu
+
+Produce such an item from the source with its chain when every piece
+is available: it already has a recipe (a slice of the source archive),
+or a forward recipe in the source with available ingredients
+(all_zeros). The device already applies chain, slice and all_zeros
+recipes, as the target is made from them too.
+
+Upstream-Status: Pending
+---
+diff --git a/src/managed/DiffGen/DiffGeneration/Diff.cs b/src/managed/DiffGen/DiffGeneration/Diff.cs
+--- a/src/managed/DiffGen/DiffGeneration/Diff.cs
++++ b/src/managed/DiffGen/DiffGeneration/Diff.cs
+@@ -235,6 +235,24 @@
+                 continue;
+             }
+ 
++            // A source item with neither a forward nor a reverse recipe, such
++            // as a file stored in several pieces (a sparse file, its zero
++            // blocks left as holes in the ext4 image), is only described by
++            // a chain of its pieces. It can still be the basis of a delta if
++            // every piece is available from the source.
++            if (TryGetSourceItemRecipe(item, out var sourceItemRecipe))
++            {
++                AddRecipe(sourceItemRecipe);
++
++                foreach (var ingredient in sourceItemRecipe.ItemIngredients)
++                {
++                    itemQueue.Enqueue(ingredient);
++                }
++
++                covered.Add(item);
++                continue;
++            }
++
+             if (_targetTokens.ForwardRecipes.TryGetValue(item, out var targetRecipe))
+             {
+                 AddRecipe(targetRecipe);
+@@ -253,6 +271,47 @@
+         }
+     }
+ 
++    // A recipe from the source for an item that SelectRecipes() cannot
++    // otherwise produce, whose ingredients are all available: they already
++    // have a recipe (e.g. a slice of the source archive) or a forward recipe
++    // in the source with available ingredients (e.g. all_zeros).
++    private bool TryGetSourceItemRecipe(ItemDefinition item, out Recipe recipe)
++    {
++        recipe = null;
++
++        if (!_sourceTokens.HasAnyRecipes(item))
++        {
++            return false;
++        }
++
++        foreach (var candidate in _sourceTokens.GetRecipes(item))
++        {
++            if (candidate.IsDeltaRecipe() || candidate.ItemIngredients.Count == 0)
++            {
++                continue;
++            }
++
++            if (candidate.ItemIngredients.All(IsAvailableFromSource))
++            {
++                recipe = candidate;
++                return true;
++            }
++        }
++
++        return false;
++    }
++
++    private bool IsAvailableFromSource(ItemDefinition item)
++    {
++        if (HasAnyRecipes(item))
++        {
++            return true;
++        }
++
++        return _sourceTokens.ForwardRecipes.TryGetValue(item, out var forwardRecipe) &&
++            forwardRecipe.ItemIngredients.All(i => HasAnyRecipes(i));
++    }
++
+     public void WriteJson(Stream stream, bool writeIndented)
+     {
+         using (var writer = new StreamWriter(stream, Encoding.UTF8, -1, true))
